@@ -40,7 +40,7 @@ def preprocess_ae_image(image, label, target_size=(96, 96)):
     image = tf.cast(image, tf.float32) / 255.0
     
     # RETURN (INPUT, TARGET). For autoencoders, the target is the input itself.
-    # We completely ignore the categorical 'label'.
+    # We ignore the categorical 'label' because this is an unsupervised learning task.
     return image, image
 
 def load_stl10_unlabeled_data(num_train=8000, num_val=2000, batch_size=32):
@@ -63,12 +63,15 @@ def load_stl10_unlabeled_data(num_train=8000, num_val=2000, batch_size=32):
     # Shuffle the pool so we get a random assortment every time we slice
     unlabelled_pool = unlabelled_pool.shuffle(buffer_size=10000, seed=42)
     
-    # Slice the exact amount needed for validation
-    val_dataset = unlabelled_pool.take(num_val)
+    # We take the total required subset size to ensure a fixed split between training and validation sets. 
+    total_images = num_train + num_val
+    full_subset = unlabelled_pool.take(total_images)
+
+    # Split the fixed subset into validation and training sets.
+    val_dataset = full_subset.take(num_val)
+    train_dataset = full_subset.skip(num_val).take(num_train)
     
-    # Skip the validation images we just took, and take the exact amount for training
-    train_dataset = unlabelled_pool.skip(num_val).take(num_train)
-    
+
     print(f"Dataset split configured: {num_train} training, {num_val} validation.")
 
     # Apply the preprocessing function to all datasets
