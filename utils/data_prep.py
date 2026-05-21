@@ -43,7 +43,7 @@ def preprocess_ae_image(image, label, target_size=(96, 96)):
     # We ignore the categorical 'label' because this is an unsupervised learning task.
     return image, image
 
-def load_stl10_unlabeled_data(num_train=8000, num_val=2000, batch_size=32):
+def load_stl10_unlabeled_data(num_train=15000, num_val=3750, batch_size=32):
     """
     Loads STL-10's massive unlabeled split, creates a custom-sized training 
     and validation split based on parameters, applies preprocessing, 
