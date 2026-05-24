@@ -1,5 +1,5 @@
 import tensorflow as tf
-from tensorflow.keras.layers import Input, Conv2D, Conv2DTranspose, LeakyReLU, Flatten, Dense, Reshape, Activation
+from tensorflow.keras.layers import BatchNormalization, Input, Conv2D, Conv2DTranspose, LeakyReLU, Flatten, Dense, Reshape, Activation
 from tensorflow.keras.models import Model
 import tensorflow.keras.backend as K
 import numpy as np
@@ -7,7 +7,7 @@ import numpy as np
 # ==========================================
 # ENCODER
 # ==========================================
-def build_encoder(input_dim, output_dim, conv_filters, conv_kernel_size, conv_strides):
+def build_encoder(input_dim, output_dim, conv_filters, conv_kernel_size, conv_strides, use_batch_norm=False):
     # Number of Conv layers
     n_layers = len(conv_filters)
 
@@ -24,6 +24,10 @@ def build_encoder(input_dim, output_dim, conv_filters, conv_kernel_size, conv_st
             padding='same',
             name='encoder_conv_' + str(i)
         )(x)
+
+        if use_batch_norm:
+            x = BatchNormalization()(x)
+
         x = LeakyReLU()(x)
 
     # Required for reshaping latent vector while building Decoder
@@ -39,7 +43,7 @@ def build_encoder(input_dim, output_dim, conv_filters, conv_kernel_size, conv_st
 # ==========================================
 # DECODER
 # ==========================================
-def build_decoder(input_dim, shape_before_flattening, conv_filters, conv_kernel_size, conv_strides):
+def build_decoder(input_dim, shape_before_flattening, conv_filters, conv_kernel_size, conv_strides, use_batch_norm=False):
     # Number of Conv layers
     n_layers = len(conv_filters)
 
@@ -62,6 +66,10 @@ def build_decoder(input_dim, shape_before_flattening, conv_filters, conv_kernel_
 
         # Adding a sigmoid layer at the end to restrict the outputs between 0 and 1 
         if i < n_layers - 1:
+            # adding batch normalization after every Conv2DTranspose except the last one
+            if use_batch_norm:
+                x = BatchNormalization(name='decoder_bn_' + str(i))(x)
+            
             x = LeakyReLU()(x)
         else:
             x = Activation('sigmoid')(x)
